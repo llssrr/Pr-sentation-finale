@@ -1,0 +1,1472 @@
+% ============================================================
+%  PRÉSENTATION — SOUTENANCE PROJET DÉPARTEMENTAL
+%  Configurateur multi-critères pour usines éphémères dédiées
+%  à la rénovation énergétique — ByWall
+%
+%  Auteurs : Wagner Thomas & Rodriguez Leonel
+%  Mines Nancy – Département GIMA-ID – 2025-2026
+%
+%  COMPILATION :
+%    pdflatex presentation_bywall.tex
+%    pdflatex presentation_bywall.tex   (2e passe pour la TOC)
+%
+%  IMAGES REQUISES dans le même dossier :
+%    Cartographie_Solution_V4.png
+%    Comparatif_Methodes_V4.png
+%    FaO_Convergence_V4.png
+%    NSGA2_Convergence_V4.png
+%    NSGA2_Pareto_2D_V4.png
+%    NSGA2_Pareto_Radar_V4.png
+%    Normalisation_MinMax_V4.png
+%    Planning_V4.png
+%    Verification_Contraintes_V4.png
+% ============================================================
+
+\documentclass[10pt, aspectratio=169]{beamer}
+
+% ─── Encodage & Langue ──────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+
+% ─── Graphiques & Couleurs ──────────────────────────────────
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ─── Tableaux ───────────────────────────────────────────────
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{colortbl}
+
+% ─── Maths ──────────────────────────────────────────────────
+\usepackage{amsmath, amssymb, bm}
+
+% ─── Code / Pseudocode ──────────────────────────────────────
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\algnewcommand\algorithmicforeach{\textbf{pour chaque}}
+\algdef{S}[FOR]{ForEach}[1]{\algorithmicforeach\ #1\ \textbf{faire}}
+
+% ─── Mise en page & divers ──────────────────────────────────
+\usepackage{microtype}
+\usepackage{calc}
+\usepackage{appendixnumberbeamer}
+
+% ════════════════════════════════════════════════════════════
+%  PALETTE DE COULEURS — Thème "Énergie & Construction"
+% ════════════════════════════════════════════════════════════
+\definecolor{primary}{HTML}{1C3A5E}      % bleu marine profond
+\definecolor{secondary}{HTML}{2E7D6B}    % vert teal industriel
+\definecolor{accent}{HTML}{E8873A}       % orange vif
+\definecolor{lightbg}{HTML}{F4F7FA}      % fond clair
+\definecolor{darktext}{HTML}{1A1A2E}     % texte sombre
+\definecolor{muted}{HTML}{6B7C93}        % gris bleuté
+\definecolor{success}{HTML}{27AE60}      % vert succès
+\definecolor{warning}{HTML}{F39C12}      % orange avertissement
+\definecolor{danger}{HTML}{C0392B}       % rouge danger
+\definecolor{fournisseur}{HTML}{2980B9}
+\definecolor{facility}{HTML}{27AE60}
+\definecolor{chantier}{HTML}{C0392B}
+
+% ════════════════════════════════════════════════════════════
+%  THÈME BEAMER
+% ════════════════════════════════════════════════════════════
+\usetheme{Madrid}
+\usecolortheme[named=primary]{structure}
+\setbeamercolor{title}{fg=white, bg=primary}
+\setbeamercolor{frametitle}{fg=white, bg=primary}
+\setbeamercolor{block title}{fg=white, bg=secondary}
+\setbeamercolor{block body}{fg=darktext, bg=secondary!8}
+\setbeamercolor{block title alerted}{fg=white, bg=danger}
+\setbeamercolor{block body alerted}{fg=darktext, bg=danger!8}
+\setbeamercolor{block title example}{fg=white, bg=accent}
+\setbeamercolor{block body example}{fg=darktext, bg=accent!10}
+\setbeamercolor{itemize item}{fg=secondary}
+\setbeamercolor{itemize subitem}{fg=accent}
+\setbeamercolor{enumerate item}{fg=secondary}
+\setbeamercolor{footline}{fg=white, bg=primary!80}
+\setbeamercolor{section in toc}{fg=primary}
+\setbeamercolor{subsection in toc}{fg=secondary}
+
+% Supprimer la barre de navigation
+\setbeamertemplate{navigation symbols}{}
+
+% Itemize bullet custom
+\setbeamertemplate{itemize item}{\small\color{secondary}$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\tiny\color{accent}$\bullet$}
+\setbeamertemplate{itemize subsubitem}{\tiny\color{muted}$\circ$}
+
+% Numérotation des slides
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.30\paperwidth,ht=2.5ex,dp=1.125ex,leftskip=.3cm]{footline}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.40\paperwidth,ht=2.5ex,dp=1.125ex,center]{footline}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.30\paperwidth,ht=2.5ex,dp=1.125ex,rightskip=.3cm,right]{footline}%
+      \usebeamerfont{date in head/foot}
+      \insertframenumber{} / \inserttotalframenumber
+    \end{beamercolorbox}}%
+}
+
+% ─── Commandes custom ───────────────────────────────────────
+\newcommand{\kpi}[2]{%
+  \begin{tikzpicture}
+    \node[fill=primary, rounded corners=4pt, minimum width=2.0cm, minimum height=1.2cm,
+          text=white, align=center, font=\bfseries] {{\large #1}\\[2pt]{\tiny #2}};
+  \end{tikzpicture}%
+}
+\newcommand{\tagbox}[2][secondary]{%
+  \tikz[baseline=(n.base)]\node[fill=#1!15, draw=#1!50, rounded corners=3pt,
+    inner sep=3pt, font=\small\color{#1!80!black}](n){#2};%
+}
+\newcommand{\highlight}[1]{\textcolor{accent}{\textbf{#1}}}
+\newcommand{\zeco}{\ensuremath{Z_{\text{éco}}}}
+\newcommand{\zenv}{\ensuremath{Z_{\text{env}}}}
+\newcommand{\zsoc}{\ensuremath{Z_{\text{soc}}}}
+
+% ─── Listings Python ────────────────────────────────────────
+\lstdefinestyle{python}{
+  language=Python,
+  basicstyle=\ttfamily\tiny,
+  keywordstyle=\color{primary}\bfseries,
+  stringstyle=\color{secondary},
+  commentstyle=\color{muted}\itshape,
+  numberstyle=\tiny\color{muted},
+  numbers=left, numbersep=4pt,
+  frame=single, frameround=tttt,
+  backgroundcolor=\color{lightbg},
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=2,
+  xleftmargin=8pt,
+  rulecolor=\color{primary!30}
+}
+
+% ════════════════════════════════════════════════════════════
+%  MÉTADONNÉES
+% ════════════════════════════════════════════════════════════
+\title[Configurateur Multi-Critères — Usines Éphémères]{%
+  Développement d'un Configurateur Multi-Critères\\
+  pour le Choix d'Usines Éphémères Dédiées\\
+  à la Rénovation Énergétique}
+\subtitle{Projet Départemental — GIMA-ID \\ Modèle MILP + Fix-and-Optimize + NSGA-II}
+\author[Wagner T. \& Rodriguez L.]{Wagner Thomas \quad \& \quad Rodriguez Leonel}
+\institute[Mines Nancy]{Mines Nancy — Département GIMA-ID}
+\date{Année universitaire 2025--2026}
+
+% ════════════════════════════════════════════════════════════
+%  DOCUMENT
+% ════════════════════════════════════════════════════════════
+\begin{document}
+
+% ────────────────────────────────────────────────────────────
+%  DIAPOSITIVE DE TITRE
+% ────────────────────────────────────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    % Fond dégradé
+    \fill[primary] (current page.south west) rectangle (current page.north east);
+    \fill[secondary!40, opacity=0.3] 
+      ([xshift=0.55\paperwidth]current page.south west) rectangle (current page.north east);
+    % Bande accent en bas
+    \fill[accent] (current page.south west) rectangle 
+      ([yshift=4pt]current page.south east);
+    % Icônes décoratives
+    \node[opacity=0.08, font=\fontsize{120}{120}\selectfont, text=white] 
+      at ([xshift=5.5cm, yshift=0.5cm]current page.center) {\textbf{*}};
+    \node[opacity=0.06, font=\fontsize{80}{80}\selectfont, text=white] 
+      at ([xshift=-5cm, yshift=-1.5cm]current page.center) {\textbf{\#}};
+  \end{tikzpicture}
+  
+  \vspace{1.5cm}
+  \begin{center}
+    {\tiny\color{white!70} PROJET DÉPARTEMENTAL — SOUTENANCE FINALE}\\[6pt]
+    {\Large\bfseries\color{white} Développement d'un Configurateur Multi-Critères}\\[4pt]
+    {\large\color{white!90} pour le Choix d'Usines Éphémères}\\[2pt]
+    {\large\color{white!90} Dédiées à la Rénovation Énergétique}\\[12pt]
+    \textcolor{accent}{\rule{8cm}{1.5pt}}\\[10pt]
+    {\small\color{white!80} Modèle MILP · Fix-and-Optimize · NSGA-II}\\[16pt]
+    {\normalsize\color{white}\textbf{Wagner Thomas} \quad|\quad \textbf{Rodriguez Leonel}}\\[4pt]
+    {\small\color{white!70} Mines Nancy — Département GIMA-ID — 2025--2026}
+  \end{center}
+\end{frame}
+}
+
+% ────────────────────────────────────────────────────────────
+%  DIAPOSITIVE DE CONTEXTE / PRÉSENTATION DU CAS
+% ────────────────────────────────────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[primary!90] (current page.south west) rectangle ([yshift=0.28\paperheight]current page.south east);
+    \fill[accent] (current page.south west) rectangle ([yshift=4pt]current page.south east);
+  \end{tikzpicture}
+  \vspace{0.5cm}
+  \begin{center}
+    {\large\bfseries\color{primary} Projet ByWall — Contexte général}\\[10pt]
+    \textcolor{accent}{\rule{10cm}{1pt}}\\[10pt]
+  \end{center}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Porteurs du projet}
+        \small
+        \begin{tabular}{ll}
+          \textbf{Auteurs :} & Wagner Thomas \& Rodriguez Leonel\\[3pt]
+          \textbf{Formation :} & Mines Nancy — GIMA-ID\\[3pt]
+          \textbf{Encadrement :} & CRAN — Univ. de Lorraine / CNRS\\[3pt]
+          \textbf{Référent :} & Gautier Maurice\\[3pt]
+          \textbf{Année :} & 2025--2026\\
+        \end{tabular}
+      \end{block}
+      \vspace{6pt}
+      \begin{block}{Le système ByWall}
+        \small
+        Concept industriel visant à \textbf{industrialiser la fabrication de panneaux de façade} 
+        préfabriqués (ByWallC) au plus près des chantiers de rénovation énergétique,
+        en s'appuyant sur des \textbf{usines éphémères} flexibles et relocalisables.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{exampleblock}{Périmètre du cas d'étude}
+        \small
+        \begin{itemize}
+          \item \textbf{4 chantiers} en Lorraine/Grand-Est
+          \item \textbf{8 facilities} candidates (sous-traitants, entrepôts, sur-site)
+          \item \textbf{8 fournisseurs} de matières premières
+          \item Horizon de planification : \textbf{300 jours}
+          \item Demande totale : \textbf{1 202 m²} de panneaux
+        \end{itemize}
+      \end{exampleblock}
+      \vspace{6pt}
+      \begin{alertblock}{Question centrale}
+        \small
+        \textit{Quelle configuration d'usines éphémères permet de satisfaire la demande 
+        tout en minimisant coûts, CO$_2$ et nuisances sociales ?}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \vspace{0.3cm}
+  \begin{center}
+    {\small\color{white} Modèle MILP · Fix-and-Optimize · NSGA-II · 18 scénarios-oracles}
+  \end{center}
+\end{frame}
+}
+
+% ────────────────────────────────────────────────────────────
+%  PLAN GÉNÉRAL
+% ────────────────────────────────────────────────────────────
+\begin{frame}{Plan de la présentation}
+  \tableofcontents[hideallsubsections]
+\end{frame}
+
+% ════════════════════════════════════════════════════════════
+\section{Contexte et Problématique}
+% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Contexte industriel — Le projet ByWall}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{block}{Rénovation énergétique : un enjeu massif}
+        \begin{itemize}
+          \item Massification des chantiers de rénovation en France
+          \item Besoin d'industrialiser la fabrication de \textbf{panneaux de façade}
+          \item Solution \textbf{ByWallC} : panneaux préfabriqués modulaires
+            \begin{itemize}
+              \item \emph{stan} — panneau standard (7,25 m²)
+              \item \emph{fen} — panneau avec fenêtre (7,25 m²)
+              \item \emph{ang} — panneau d'angle (3,00 m²)
+            \end{itemize}
+        \end{itemize}
+      \end{block}
+      \vspace{4pt}
+      \begin{block}{Concept d'usine éphémère}
+        \begin{itemize}
+          \item Capacité de production \textbf{temporaire et mobile}
+          \item Plusieurs formes : sous-traitant, entrepôt loué, sur-site
+          \item Rapprocher la production des chantiers
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{tikzpicture}[scale=0.82, every node/.style={font=\small}]
+        % Types d'usines
+        \node[fill=fournisseur!15, draw=fournisseur, rounded corners, 
+              minimum width=3.4cm, minimum height=0.7cm, align=center]
+              at (0, 3.5) {\textbf{Sous-traitant}\\{\tiny mobilisable rapidement}};
+        \node[fill=muted!15, draw=muted, rounded corners, 
+              minimum width=3.4cm, minimum height=0.7cm, align=center]
+              at (0, 2.4) {\textbf{Entrepôt loué}\\{\tiny capacité intermédiaire}};
+        \node[fill=facility!15, draw=facility, rounded corners, 
+              minimum width=3.4cm, minimum height=0.7cm, align=center]
+              at (0, 1.3) {\textbf{Sur-site chantier}\\{\tiny transport minimal}};
+        \node[fill=chantier!15, draw=chantier, rounded corners, 
+              minimum width=3.4cm, minimum height=0.7cm, align=center]
+              at (0, 0.2) {\textbf{Combinaison}\\{\tiny hybride}};
+        % Légende profils
+        \node[right, text=muted, font=\tiny] at (1.9, 3.5) {coût élevé / délai court};
+        \node[right, text=muted, font=\tiny] at (1.9, 2.4) {délai moyen};
+        \node[right, text=muted, font=\tiny] at (1.9, 1.3) {transport↓ / nuisance↑};
+        \node[right, text=muted, font=\tiny] at (1.9, 0.2) {arbitrage complexe};
+        \node[above, font=\footnotesize\bfseries\color{primary}] at (0, 4.1) 
+              {Types d'usines éphémères};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Problématique et objectifs}
+  \begin{alertblock}{Problématique centrale}
+    \textit{Comment choisir la meilleure configuration d'usines éphémères en arbitrant 
+    simultanément entre coûts économiques, émissions de CO$_2$ et indicateurs sociaux, 
+    tout en respectant les contraintes opérationnelles ?}
+  \end{alertblock}
+  
+  \vspace{8pt}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{primary}Dimension configuration}
+      \begin{itemize}
+        \item Quelles \textbf{facilities} activer ?
+        \item Quels \textbf{fournisseurs} solliciter ?
+        \item Quelles \textbf{liaisons logistiques} ?
+      \end{itemize}
+      \vspace{6pt}
+      \textbf{\color{primary}Dimension planification}
+      \begin{itemize}
+        \item \textbf{Quand} et \textbf{combien} produire ?
+        \item Respect des \textbf{fenêtres temporelles}
+        \item Gestion des \textbf{capacités} journalières
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Triple objectif}
+        \begin{center}
+          \begin{tikzpicture}[scale=0.75]
+            \coordinate (C) at (0,0);
+            \node[fill=accent!20, draw=accent, circle, minimum size=1.6cm, align=center,
+                  font=\small\bfseries] at (-1.4, 1.0) {\zeco\\\tiny Coûts};
+            \node[fill=secondary!20, draw=secondary, circle, minimum size=1.6cm, align=center,
+                  font=\small\bfseries] at (1.4, 1.0) {\zenv\\\tiny CO$_2$};
+            \node[fill=primary!20, draw=primary, circle, minimum size=1.6cm, align=center,
+                  font=\small\bfseries] at (0, -0.5) {\zsoc\\\tiny Social};
+            \node[fill=white, draw=primary!50, circle, minimum size=0.9cm,
+                  font=\tiny\bfseries, align=center] at (0, 0.55) {Compromis\\optimal};
+          \end{tikzpicture}
+        \end{center}
+      \end{block}
+      {\small\color{muted} Poids de référence : $\alpha=0{,}8$, $\beta=0{,}15$, $\gamma=0{,}05$}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Évolution méthodologique du projet}
+  \begin{center}
+  \begin{tikzpicture}[
+    box/.style={draw=#1, fill=#1!10, rounded corners=5pt, 
+                minimum width=2.8cm, minimum height=1.1cm, align=center, font=\small},
+    arrow/.style={-Stealth, thick, color=primary!70}
+  ]
+    \node[box=muted] (s0) at (0,0) {\textbf{Scoring}\\\textbf{qualitatif}\\{\tiny critères pondérés}};
+    \node[box=fournisseur] (s1) at (3.2,0) {\textbf{MILP}\\\textbf{exact}\\{\tiny PuLP/CBC}};
+    \node[box=secondary] (s2) at (6.4,0) {\textbf{Fix-and-}\\\textbf{Optimize}\\{\tiny amélioration locale}};
+    \node[box=accent] (s3) at (9.6,0) {\textbf{NSGA-II}\\\textbf{exploration}\\{\tiny front de Pareto}};
+    \draw[arrow] (s0) -- (s1) node[midway, above, font=\tiny\color{muted}] {quantitatif};
+    \draw[arrow] (s1) -- (s2) node[midway, above, font=\tiny\color{muted}] {améliorer};
+    \draw[arrow] (s2) -- (s3) node[midway, above, font=\tiny\color{muted}] {diversifier};
+    % Annotations
+    \node[below=0.15cm, font=\tiny\color{muted}, align=center] at (s0.south) 
+          {Attouri et al.\\(AHP-PROMETHEE)};
+    \node[below=0.15cm, font=\tiny\color{muted}, align=center] at (s1.south) 
+          {Solution de\\référence};
+    \node[below=0.15cm, font=\tiny\color{muted}, align=center] at (s2.south) 
+          {Optimisation\\locale};
+    \node[below=0.15cm, font=\tiny\color{muted}, align=center] at (s3.south) 
+          {Compromis\\Pareto};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{6pt}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Référence bibliographique clé}\\[3pt]
+      {\small Ma et al. (2025) — Usines mobiles de préfabrication : 
+      compromis économique/environnemental selon la stratégie de relocalisation.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Notre contribution}\\[3pt]
+      {\small Modèle MILP complet avec planification journalière, 
+      3 objectifs, metaheuristiques et campagne de validation par 18 scénarios-oracles.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ════════════════════════════════════════════════════════════
+\section{Données et Structure du Problème}
+% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Structure des données — \texttt{Data.json}}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Architecture JSON — 8 catégories}
+        \begin{itemize}
+          \item \texttt{facilities} — \highlight{8 sites} potentiels (f1–f8)
+          \item \texttt{fournisseurs} — \highlight{8 fournisseurs} (k1–k8)
+          \item \texttt{matieres} — 7 matières premières
+          \item \texttt{chantiers} — \highlight{4 chantiers} (CH1–CH4)
+          \item \texttt{services} — 8 étapes de fabrication (s1–s8)
+          \item \texttt{distances} — matrices fac$\leftrightarrow$chantier, fourni\-sseur$\leftrightarrow$fac
+          \item \texttt{incompatibilites} — 12 paires (fac, chantier)
+          \item \texttt{parametres} — $T_{max}=300$, $H_{max}=7$h, etc.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{block}{Demande totale — 1 202 m²}
+        \begin{center}
+        \small
+        \begin{tabular}{lcccc}
+          \toprule
+          \textbf{CH} & \textbf{stan} & \textbf{fen} & \textbf{ang} & \textbf{Total}\\
+          \midrule
+          CH1 & 123 & 86 & 37 & \textbf{246}\\
+          CH2 & 77 & 54 & 23 & \textbf{154}\\
+          CH3 & 226 & 159 & 68 & \textbf{453}\\
+          CH4 & 174 & 122 & 53 & \textbf{349}\\
+          \midrule
+          \textbf{Total} & 600 & 421 & 181 & \textbf{1 202}\\
+          \bottomrule
+        \end{tabular}
+        \end{center}
+        {\tiny\color{muted} CH1-CH2 : fenêtre J1–J100 · CH3-CH4 : fenêtre J50–J150}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{6pt}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Types de facilities}
+      {\small
+      \begin{itemize}
+        \item f1, f2 — Sous-traitants (installation rapide, éloignés)
+        \item f3, f4 — Entrepôts logistiques (grande capacité, délai 30j)
+        \item \textcolor{facility}{\textbf{f5–f8}} — \textbf{Sur-site} CH1–CH4 (transport zéro, délai 14j)
+      \end{itemize}}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Incompatibilités réseau}
+      {\small
+      \begin{itemize}
+        \item f5 exclue de CH2, CH3, CH4
+        \item f6 exclue de CH1, CH3, CH4
+        \item f7 exclue de CH1, CH2, CH4
+        \item f8 exclue de CH1, CH2, CH3
+      \end{itemize}}
+      {\tiny\color{muted}→ Chaque facility sur-site est dédiée à son chantier associé}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Processus de fabrication — 8 services et chaîne d'assemblage}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.72, transform shape,
+    svc/.style={draw=primary!60, fill=primary!8, rounded corners=3pt,
+                minimum width=1.45cm, minimum height=0.75cm, align=center, font=\tiny},
+    arrow/.style={-Stealth, thick, color=secondary, shorten >=2pt, shorten <=2pt},
+    label/.style={font=\tiny\color{muted}}
+  ]
+    \node[svc] (s1) at (0, 0)     {\textbf{s1}\\Usiner\\isolant};
+    \node[svc] (s2) at (0,-1.5)   {\textbf{s2}\\Usiner\\parement};
+    \node[svc] (s3) at (2.2,-0.75){\textbf{s3}\\Assembler\\cadre};
+    \node[svc] (s4) at (4.1,-0.75){\textbf{s4}\\Interfaces\\panneau};
+    \node[svc] (s5) at (6.0,-0.75){\textbf{s5}\\Isolant\\sur panneau};
+    \node[svc] (s6) at (7.9,-0.75){\textbf{s6}\\Parement\\sur panneau};
+    \node[svc] (s7) at (9.8,-0.75){\textbf{s7}\\Précadre\\+ épingles};
+    \node[svc] (s8) at (11.7,-0.75){\textbf{s8}\\Finitions};
+    \draw[arrow] (s1) -- (s3);
+    \draw[arrow] (s2) -- (s3);
+    \draw[arrow] (s3) -- (s4);
+    \draw[arrow] (s4) -- (s5);
+    \draw[arrow] (s1.east) to[bend left=20] (s5.north);
+    \draw[arrow] (s5) -- (s6);
+    \draw[arrow] (s2.east) to[bend right=20] (s6.south);
+    \draw[arrow] (s6) -- (s7);
+    \draw[arrow] (s7) -- (s8);
+    % Légende
+    \node[fill=fournisseur!15, draw=fournisseur!50, rounded corners,
+          font=\tiny, inner sep=3pt, align=center] at (1.1, -2.6)
+          {s1, s2, s3 : sous-traitables\\(profils, finition, parement)};
+    \node[fill=secondary!10, draw=secondary!50, rounded corners,
+          font=\tiny, inner sep=3pt, align=center] at (8.5, -2.6)
+          {s4–s8 : opérations internes\\à la facility};
+    % Ordres
+    \foreach \n/\ord in {s1/1, s2/1, s3/2, s4/3, s5/4, s6/5, s7/6, s8/7}
+      \node[label] at ($(\n.north)+(0,0.25)$) {ord.\ord};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{4pt}
+  {\small \textbf{Agrégation temporelle :} les services sont convertis en heures de travail journalières
+  via $\tau_{s,p} = T^{\text{panel}}_{s,p} / \text{surf}_p$ (min/m²), permettant le calcul de la contrainte de capacité C10.}
+\end{frame}
+
+% ════════════════════════════════════════════════════════════
+\section{Formulation Mathématique}
+% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Formulation MILP — Ensembles et variables de décision}
+  \begin{columns}[T]
+    \begin{column}{0.40\textwidth}
+      \begin{block}{Ensembles}
+        \begin{tabular}{ll}
+          $\mathcal{F}$ & facilities (f1–f8)\\
+          $\mathcal{K}$ & fournisseurs (k1–k8)\\
+          $\mathcal{J}$ & chantiers (CH1–CH4)\\
+          $\mathcal{P}$ & types panneaux \{stan, fen, ang\}\\
+          $\mathcal{T}$ & horizon $\{1,\ldots,T_{\max}\}$, $T_{\max}=300$\\
+          $\mathcal{M}$ & matières premières (7)\\
+          $\mathcal{S}$ & services (s1–s8)\\
+        \end{tabular}
+      \end{block}
+    \end{column}
+    \begin{column}{0.57\textwidth}
+      \begin{block}{Variables de décision principales}
+        \begin{tabular}{ll}
+          $y_f \in \{0,1\}$ & facility $f$ activée ?\\[2pt]
+          $y_{f,t} \in \{0,1\}$ & facility $f$ ouverte au jour $t$ ?\\[2pt]
+          $q_{f,j,p,t} \geq 0$ & m² produits par $f$ pour $j$, type $p$, jour $t$\\[2pt]
+          $x_{m,k,f,t} \geq 0$ & matière $m$ reçue de $k$ à $f$ au jour $t$\\[2pt]
+          $u_{m,k,f,t} \geq 0$ & commande passée $t$ jours avant livraison\\[2pt]
+          $h_{f,t} \geq 0$ & heures de travail à $f$ au jour $t$\\[2pt]
+          $q^{\text{sub}}_{s,k,f,p,t}$ & volume sous-traité service $s$\\[2pt]
+          $\text{manque}_{j,p} \geq 0$ & déficit de demande autorisé\\
+        \end{tabular}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{6pt}
+  {\small\color{muted} \textbf{Taille du modèle (cas référence) :} $\sim$\,8 facilities $\times$ 4 chantiers $\times$ 3 types $\times$ 300 jours 
+  $\rightarrow$ plusieurs centaines de milliers de variables et contraintes}
+\end{frame}
+
+\begin{frame}{Fonction objectif — Scalarisation pondérée Min-Max}
+  \begin{block}{Objectif multi-critère (équation 3)}
+    \[
+      \min Z = \alpha\,\frac{Z_{\text{éco}} - Z^{\min}_{\text{éco}}}{Z^{\max}_{\text{éco}} - Z^{\min}_{\text{éco}}}
+             + \beta\,\frac{Z_{\text{env}} - Z^{\min}_{\text{env}}}{Z^{\max}_{\text{env}} - Z^{\min}_{\text{env}}}
+             - \gamma\,\frac{Z_{\text{soc}} - Z^{\min}_{\text{soc}}}{Z^{\max}_{\text{soc}} - Z^{\min}_{\text{soc}}}
+    \]
+    \centering{\small Poids : $\alpha=0{,}80$ (éco) · $\beta=0{,}15$ (env) · $\gamma=0{,}05$ (social)}
+  \end{block}
+  
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \small\textbf{\color{accent}Pilier économique $Z_{\text{éco}}$}
+      \begin{itemize}\footnotesize
+        \item Coût installation (fixe)
+        \item Fonctionnement journalier
+        \item Main-d'œuvre (h travaillées)
+        \item Assemblage au m²
+        \item Transport amont + aval
+        \item Matières premières
+        \item Surcoûts sous-traitance
+        \item \textcolor{danger}{Pénalité manque (×10⁶)}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \small\textbf{\color{secondary}Pilier environnemental $Z_{\text{env}}$}
+      \begin{itemize}\footnotesize
+        \item Émissions facility/jour
+        \item Émissions transport amont
+        \item Émissions transport aval
+        \item Émissions matières
+        \item Surémissions sous-traitance
+      \end{itemize}
+      \vspace{8pt}
+      {\tiny\color{muted}Unité : kgCO$_2$}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \small\textbf{\color{primary}Pilier social $Z_{\text{soc}}$}
+      \begin{itemize}\footnotesize
+        \item $+L_f \cdot S_f \cdot h_{\text{tot},f}$ emplois locaux/durables
+        \item $-N_f \cdot y_f \cdot h_{\text{tot},f}$ nuisances
+        \item $-(1-\alpha_f) \cdot h_{\text{tot},f}$ automatisation
+      \end{itemize}
+      \vspace{4pt}
+      \textcolor{danger}{\tiny \textbf{Limite identifiée :} favorise la non-production (scénario S12)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Contraintes du modèle — C1 à C11}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \small
+      \begin{tabular}{@{}lp{6.0cm}@{}}
+        \toprule
+        \textbf{Cte} & \textbf{Description}\\
+        \midrule
+        \rowcolor{secondary!10}
+        C1 & \textbf{Satisfaction de la demande}\\
+           & $\sum_{f,t} q_{f,j,p,t} + \text{manque}_{j,p} = D_{j,p}$\\[3pt]
+        \rowcolor{secondary!10}
+        C2 & \textbf{Activation et délai d'installation}\\
+           & $y_{f,t} \leq y_f$ ; $y_{f,t}=0$ si $t \leq D^{\text{delai}}_f$\\[3pt]
+        \rowcolor{secondary!10}
+        C3 & \textbf{Fenêtres temporelles chantiers}\\
+           & $q_{f,j,p,t}=0$ si $t \notin [\text{début}_j, \text{deadline}_j]$\\[3pt]
+        C4 & Affectation facility-chantier (BigM)\\[3pt]
+        C5 & Délais fournisseurs\\
+           & $x_{m,k,f,t} = u_{m,k,f,t-D^{\text{livr}}_k}$\\[3pt]
+        C6 & Capacité journalière fournisseur\\[3pt]
+        C7 & \textbf{Bilan matière + suivi stocks}\\[3pt]
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \small
+      \begin{tabular}{@{}lp{6.0cm}@{}}
+        \toprule
+        \textbf{Cte} & \textbf{Description}\\
+        \midrule
+        C8 & Traçabilité sous-traitance\\[3pt]
+        C9 & Volume sous-traité $\leq$ production\\[3pt]
+        \rowcolor{accent!10}
+        C10 & \textbf{Capacité temps journalière}\\
+            & $h_{f,t} \leq N^{\text{op}}_f \cdot H_{\max} \cdot y_{f,t}$\\[3pt]
+        \rowcolor{accent!10}
+        C11 & \textbf{Opération monotone}\\
+            & $y_{f,t_i} \geq y_{f,t_{i+1}}$ (pas de redémarrage)\\[3pt]
+        \midrule
+        \multicolumn{2}{l}{\footnotesize\textbf{Incompatibilités réseau :}}\\
+        \multicolumn{2}{l}{\footnotesize $q_{f,j,p,t}=0 \;\forall (f,j) \in \mathcal{I}_{fj}$}\\
+        \multicolumn{2}{l}{\footnotesize $x_{m,k,f,t}=0 \;\forall (k,f) \in \mathcal{I}_{fk}$}\\
+        \bottomrule
+      \end{tabular}
+      \vspace{4pt}
+      \begin{exampleblock}{\small Contrainte C11 — Opération monotone}
+        \footnotesize Interdit la fermeture puis la réouverture d'une facility. Une facility peut rester ouverte sans produire.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ════════════════════════════════════════════════════════════
+\section{Implémentation Informatique}
+% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Architecture logicielle — \texttt{TribuneMILP\_V4}}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.78, transform shape,
+    module/.style={draw=#1!70, fill=#1!10, rounded corners=4pt,
+                   minimum width=2.6cm, minimum height=0.8cm,
+                   align=center, font=\small},
+    arrow/.style={-Stealth, thick, color=primary!60},
+  ]
+    % Données
+    \node[module=fournisseur] (data) at (0, 4.0) {\texttt{Data.json}\\{\tiny données séparées}};
+
+    % Classe principale
+    \node[module=primary] (cls) at (0, 2.8) {\texttt{TribuneMILP\_V4}\\{\tiny classe principale}};
+
+    % Méthodes internes — rangée compacte
+    \node[module=muted, minimum width=2.2cm] (init)  at (-4.4, 1.5)
+          {\texttt{\_init\_ens.}\\{\tiny F,K,J,P,T,M,S}};
+    \node[module=muted, minimum width=2.2cm] (vars)  at (-2.2, 1.5)
+          {\texttt{\_creer\_var.}\\{\tiny y,q,x,h,…}};
+    \node[module=muted, minimum width=2.2cm] (ctrs)  at (0,    1.5)
+          {\texttt{\_contraintes}\\{\tiny C1 à C11}};
+    \node[module=muted, minimum width=2.2cm] (obj)   at (2.2,  1.5)
+          {\texttt{\_expr\_Z}\\{\tiny éco/env/soc}};
+    \node[module=muted, minimum width=2.2cm] (bord)  at (4.4,  1.5)
+          {\texttt{\_bornes}\\{\tiny Min-Max}};
+
+    % 3 phases de résolution
+    \node[module=fournisseur, minimum width=2.4cm] (milp) at (-3.2, 0.1)
+          {\texttt{construire}\\[-1pt]\texttt{+resoudre}\\{\tiny CBC · 300s}};
+    \node[module=secondary,   minimum width=2.4cm] (fao)  at (0,    0.1)
+          {\texttt{fix\_and\_opt.}\\{\tiny 12 iter · 60s/pb}};
+    \node[module=accent,      minimum width=2.4cm] (nsga) at (3.2,  0.1)
+          {\texttt{nsga2()}\\{\tiny pop=12 · gen=20}};
+
+    % Exports
+    \node[module=chantier, minimum width=8.0cm] (export) at (0, -1.1)
+          {\texttt{exporter\_excel()} · \texttt{exporter\_pareto\_csv()} · visualisations (.png)};
+
+    \draw[arrow] (data) -- (cls);
+    \foreach \n in {init, vars, ctrs, obj, bord}
+      \draw[arrow] (cls) -- (\n);
+    \foreach \n in {milp, fao, nsga}
+      \draw[arrow] (cls.south) -- ([yshift=2pt]\n.north);
+    \foreach \n in {milp, fao, nsga}
+      \draw[arrow] (\n.south) -- ([yshift=2pt]export.north);
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}[fragile]{Flux d'exécution — 4 phases séquentielles}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{algorithm}[H]
+        \caption{\small Flux principal \texttt{Model\_v4\_1}}
+        \footnotesize
+        \begin{algorithmic}[1]
+          \State $m \leftarrow$ \texttt{TribuneMILP\_V4("Data.json")}
+          \State \textbf{// Phase 1 — MILP exact}
+          \State $m$.\texttt{construire}(\textit{calcul bornes Min-Max})
+          \State $m$.\texttt{resoudre}(\textit{limite: 300s, CBC})
+          \If{solution optimale}
+            \State vérifier contraintes C1–C11
+            \State générer visualisations MILP
+          \EndIf
+          \State \textbf{// Phase 2 — Fix-and-Optimize}
+          \For{$i = 1$ à $n\_iter=12$}
+            \State sélectionner bloc aléatoire ($f \in \mathcal{F}$)
+            \State fixer $y_f, y_{f,t}$ hors du bloc
+            \State résoudre sous-problème (60s)
+            \If{amélioration score normalisé}
+              \State mémoriser nouvelle solution
+            \EndIf
+          \EndFor
+          \State \textbf{// Phase 3 — NSGA-II}
+          \State $\text{pop} \leftarrow n\_pop$ triplets $(\alpha,\beta,\gamma)$
+          \For{$g = 1$ à $n\_gen=20$}
+            \State tri non-dominé + distance crowd.
+            \State tournoi binaire $\rightarrow$ parents
+            \State croisement BLX-$\alpha$ + mutation
+            \State évaluer enfants via MILP
+            \State sélectionner $n\_pop$ meilleurs
+          \EndFor
+          \State \textbf{// Phase 4 — Exports}
+          \State Excel + CSV + figures
+        \end{algorithmic}
+      \end{algorithm}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{block}{Choix de conception}
+        \begin{itemize}
+          \item \textbf{Solveur :} CBC via PuLP (open-source, adapté MILP de taille moyenne)
+          \item \textbf{Données séparées :} JSON modifiable sans toucher au code
+          \item \textbf{Cache NSGA-II :} évite la ré-évaluation des triplets déjà vus
+          \item \textbf{Points extrêmes :} 4 individus initiaux garantissant la diversité du front
+        \end{itemize}
+      \end{block}
+      \vspace{4pt}
+      \begin{exampleblock}{Librairies Python principales}
+        \begin{itemize}
+          \item \texttt{pulp} — modélisation MILP
+          \item \texttt{networkx} — graphe logistique
+          \item \texttt{numpy/pandas} — calculs
+          \item \texttt{matplotlib} — visualisations
+          \item \texttt{openpyxl} — exports Excel
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Fix-and-Optimize — Algorithme et implémentation}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Principe de décomposition}
+        \small
+        La FaO décompose le MILP en sous-problèmes partiels en \textbf{fixant les variables binaires} 
+        $y_f$ et $y_{f,t}$ pour un sous-ensemble de facilities, et en \textbf{réoptimisant librement} sur un bloc.
+      \end{block}
+      \vspace{4pt}
+      \begin{alertblock}{Motivation}
+        \small
+        \begin{itemize}
+          \item Variables $y_f$ difficiles à optimiser (coûts fixes + interactions)
+          \item Flux de production plus simples une fois la configuration fixée
+          \item Exploite la structure du problème (Ma et al., 2025 ; Haraszko \& Nemeth, 2015)
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{tikzpicture}[scale=0.90,
+        box/.style={draw=#1!60, fill=#1!8, rounded corners=3pt, 
+                    minimum width=3.5cm, minimum height=0.7cm,
+                    align=center, font=\small},
+        arrow/.style={-Stealth, color=primary!70}
+      ]
+        \node[box=primary] (sol0) at (0, 4.0) {Solution MILP initiale};
+        \node[box=secondary] (bloc) at (0, 3.0) 
+              {Sélection aléatoire\\bloc libre ($b=1$ facility)};
+        \node[box=fournisseur] (fix) at (0, 2.0) 
+              {Fixer $y_f, y_{f,t}$ hors bloc};
+        \node[box=accent] (sub) at (0, 1.1) 
+              {Résoudre sous-pb (60s)};
+        \node[box=muted] (test) at (0, 0.2) 
+              {Score amélioré ?};
+        \node[box=success] (update) at (-1.8, -0.8) 
+              {Mettre à jour\\meilleure solution};
+        \node[box=danger, minimum width=2.0cm] (next) at (1.8, -0.8) 
+              {Iter. suivante};
+        \node[box=primary] (out) at (0, -1.8) 
+              {Sortie après $n=12$ iter.};
+        
+        \draw[arrow] (sol0) -- (bloc);
+        \draw[arrow] (bloc) -- (fix);
+        \draw[arrow] (fix) -- (sub);
+        \draw[arrow] (sub) -- (test);
+        \draw[arrow] (test) -- node[left, font=\tiny]{oui} (update);
+        \draw[arrow] (test) -- node[right, font=\tiny]{non} (next);
+        \draw[arrow] (update) -- (out);
+        \draw[arrow] (next) -- (out);
+        \draw[arrow] (next.east) to[bend right=60] (bloc.east);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{NSGA-II — Exploration du front de Pareto par pondérations}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Individus = triplets de pondérations}
+        \small
+        Chaque individu est un vecteur $(\alpha,\beta,\gamma)$ avec $\alpha+\beta+\gamma=1$.\\
+        Chaque évaluation résout un \textbf{MILP scalarisé} et retourne $(Z_{\text{éco}}, Z_{\text{env}}, Z_{\text{soc}})$.
+      \end{block}
+      \vspace{4pt}
+      \begin{block}{Composants algorithmiques}
+        \small
+        \begin{itemize}
+          \item \textbf{Population initiale :} 4 points extrêmes + distribution Dirichlet
+          \item \textbf{Croisement :} BLX-$\alpha$ (blending avec extension)
+          \item \textbf{Mutation :} gaussienne normalisée ($\sigma=0{,}1$)
+          \item \textbf{Sélection :} tournoi binaire + rang Pareto + distance de crowding
+          \item \textbf{Cache :} évite les ré-évaluations (197 uniques)
+        \end{itemize}
+      \end{block}
+      \begin{alertblock}{\small Limitation importante}
+        \footnotesize
+        Ce n'est \textbf{pas} un NSGA-II canonique : l'espace de recherche est celui des 
+        \emph{pondérations} (dim 3), et non celui des décisions industrielles directes. 
+        Perspective d'amélioration : encodage binaire des facilities + allocations continues.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{tikzpicture}[scale=0.90,
+        box/.style={draw=#1!60, fill=#1!8, rounded corners=3pt,
+                    minimum width=3.8cm, minimum height=0.65cm, align=center, font=\small},
+        arrow/.style={-Stealth, color=secondary!80}
+      ]
+        \node[box=primary] (pop)   at (0, 5.0) 
+              {Pop. initiale ($n=12$ triplets)};
+        \node[box=fournisseur] (eval) at (0, 4.1) 
+              {Évaluation MILP (20s/indiv.)};
+        \node[box=secondary] (nds)  at (0, 3.2) 
+              {Tri non-dominé (Fast-NDS)};
+        \node[box=muted] (crowd) at (0, 2.3) 
+              {Distance de crowding};
+        \node[box=accent] (sel)   at (0, 1.4) 
+              {Sélection par tournoi binaire};
+        \node[box=warning] (cross) at (0, 0.5) 
+              {Croisement BLX + Mutation};
+        \node[box=fournisseur] (eval2) at (0,-0.4) 
+              {Évaluation enfants (cache)};
+        \node[box=primary] (merge) at (0,-1.3) 
+              {Fusion + sélection $n\_pop$ meilleurs};
+        \node[box=success] (out)   at (0,-2.2) 
+              {Front Pareto final (12 solutions)};
+        
+        \foreach \a/\b in {pop/eval, eval/nds, nds/crowd, crowd/sel, 
+                            sel/cross, cross/eval2, eval2/merge, merge/out}
+          \draw[arrow] (\a) -- (\b);
+        \draw[arrow, color=accent!70] (merge.east) to[bend left=45] node[right, font=\tiny]{$g<20$} (sel.east);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ════════════════════════════════════════════════════════════
+\section{Résultats du Cas de Référence}
+% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Solution de référence — Facilities activées}
+  \begin{columns}[T]
+    \begin{column}{0.38\textwidth}
+      \begin{block}{Solution MILP ($\alpha=0{,}80$, $\beta=0{,}15$, $\gamma=0{,}05$)}
+        \small
+        \begin{tabular}{ll}
+          \toprule
+          \textbf{Indicateur} & \textbf{Valeur}\\
+          \midrule
+          Facilities actives & f5, f6, f7, f8\\
+          Production totale & \textbf{1 202 m²}\\
+          Manque total & \textbf{0 m²}\\
+          $Z_{\text{éco}}$ & 1 609 787 €\\
+          $Z_{\text{env}}$ & 2 500 314 kgCO$_2$\\
+          $Z_{\text{soc}}$ & $-575{,}20$ pts\\
+          CPU & 338 s\\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+      \vspace{6pt}
+      \textbf{Cohérence du résultat :}
+      \begin{itemize}\small
+        \item Toutes solutions \textbf{sur-site} → transport aval quasi nul
+        \item Chaque facility dessert son chantier dédié
+        \item Compatible avec les incompatibilités
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.59\textwidth}
+      % Image cartographie
+      \begin{center}
+        \includegraphics[width=\textwidth, height=0.62\textheight, keepaspectratio]{Cartographie_Solution_V4.png}
+        {\tiny\color{muted} Cartographie de la solution — flux fournisseurs → facilities → chantiers}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Planning de production — Gantt et flux}
+  \begin{center}
+    \includegraphics[width=0.92\textwidth, height=0.52\textheight, keepaspectratio]{Planning_V4.png}
+  \end{center}
+  \vspace{2pt}
+  {\small
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item \textbf{f5, f6} : production en début d'horizon (J20–J50), cohérent avec fenêtres CH1, CH2
+        \item \textbf{f7, f8} : démarrage tardif (J90–J140), aligné sur CH3, CH4 (début J50)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item \textbf{Taux d'utilisation} : $\sim$25\% — capacité surdimensionnée
+        \item \textbf{Principaux fournisseurs} : k8 (13 534 un.), k7 (9 056 un.)
+        \item Production discontinue mais C11 respectée
+      \end{itemize}
+    \end{column}
+  \end{columns}}
+\end{frame}
+
+\begin{frame}{Vérification des contraintes — Tableau de synthèse}
+  \begin{center}
+    \includegraphics[width=0.86\textwidth, height=0.58\textheight, keepaspectratio]{Verification_Contraintes_V4.png}
+  \end{center}
+  \vspace{2pt}
+  {\small \textbf{Toutes les contraintes C1–C11 sont respectées.} L'écart résiduel sur CH1/ang ($\sim 7\times 10^{-14}$ m²) est une erreur numérique du solveur, non un manque réel. Stock final élevé en interfaces/quincaillerie : absence de contrainte de stock maximum (perspective d'amélioration).}
+\end{frame}
+
+\begin{frame}{Normalisation Min-Max — Anomalie identifiée}
+  \begin{center}
+    \includegraphics[width=0.76\textwidth, height=0.45\textheight, keepaspectratio]{Normalisation_MinMax_V4.png}
+  \end{center}
+  \vspace{2pt}
+  \begin{alertblock}{Anomalie de normalisation (Limite \#1)}
+    \small
+    $Z_{\text{env,norm}} = 1{,}6689$ dans le cas de référence, soit hors de $[0,1]$.\\
+    \textbf{Cause :} borne Max utilisée (1 498 145 kgCO$_2$) \textbf{inférieure} à la valeur réelle (2 500 314 kgCO$_2$).\\
+    \textbf{Impact :} invalidation de l'interprétation directe des pondérations multi-critères.\\
+    \textbf{Correction :} recalculer les bornes par résolution de 3 problèmes mono-objectifs.
+  \end{alertblock}
+\end{frame}
+
+% ════════════════════════════════════════════════════════════
+\section{Méthodes de Résolution Avancées}
+% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Convergence Fix-and-Optimize}
+  \begin{center}
+    \includegraphics[width=0.88\textwidth, height=0.58\textheight, keepaspectratio]{FaO_Convergence_V4.png}
+  \end{center}
+  \vspace{2pt}
+  {\small La FaO converge à partir de l'itération 9. Par rapport au MILP exact :
+  $Z_{\text{éco}}$ réduit de 1 609 787 € à \textbf{1 578 108 €} ($-2\%$),
+  $Z_{\text{env}}$ de 2 500 314 à \textbf{2 496 193} kgCO$_2$ ($-0{,}2\%$),
+  $Z_{\text{soc}}$ de $-575{,}20$ à \textbf{$-575{,}10$ pts} ($+0{,}02\%$) — en 514 s.}
+\end{frame}
+
+\begin{frame}{Convergence NSGA-II — Front de Pareto}
+  \begin{center}
+    \includegraphics[width=0.88\textwidth, height=0.58\textheight, keepaspectratio]{NSGA2_Convergence_V4.png}
+  \end{center}
+  \vspace{2pt}
+  {\small Front de Pareto stabilisé à \textbf{12 solutions non-dominées} dès la génération 8. 
+  197 évaluations uniques ($n\_\text{pop}=12$, $n\_\text{gen}=20$). 
+  Hypervolume 2D converge après la génération 10. 
+  Temps de calcul total : \textbf{7 983 s} — coût principal de la méthode.}
+\end{frame}
+
+\begin{frame}{Projections 2D du front de Pareto}
+  \begin{center}
+    \includegraphics[width=0.92\textwidth, height=0.55\textheight, keepaspectratio]{NSGA2_Pareto_2D_V4.png}
+  \end{center}
+  \vspace{2pt}
+  {\small
+  \begin{itemize}
+    \item \textbf{Zéco vs Zenv :} compromis quasi-linéaire — réduire les coûts tend à augmenter les émissions
+    \item \textbf{Zéco vs Zsoc :} solutions avec $Z_{\text{soc}}\approx 0$ = configurations \textbf{sans production} (comportement pathologique)
+    \item MILP exact et FaO dans la région coût élevé / émissions élevées (extrémité haute du front)
+  \end{itemize}}
+\end{frame}
+
+\begin{frame}{Radar multi-critère — Synthèse comparative}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth]{NSGA2_Pareto_Radar_V4.png}
+      \end{center}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{block}{Observations principales}
+        \small
+        \begin{itemize}
+          \item MILP exact et FaO très proches sur les 3 axes
+          \item $Z_{\text{soc}}$ pratiquement nul pour \textbf{toutes} les solutions Pareto
+          \item Pareto \#7 : seul compromis observable sur la dimension sociale
+          \item Solutions Pareto couvrent le spectre $Z_{\text{env}}$ mais pas $Z_{\text{soc}}$
+        \end{itemize}
+      \end{block}
+      \vspace{4pt}
+      \begin{alertblock}{\small Limite \#2 — Formulation sociale}
+        \small
+        La formulation actuelle de $Z_{\text{soc}}$ \textbf{favorise la non-production}. 
+        Doit être conditionnée à la réalisation effective de la demande.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Comparaison des trois méthodes}
+  \begin{center}
+    \includegraphics[width=0.86\textwidth, height=0.48\textheight, keepaspectratio]{Comparatif_Methodes_V4.png}
+  \end{center}
+  \vspace{2pt}
+  \begin{center}
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+    \textbf{Méthode} & \textbf{Zéco (€)} & \textbf{Zenv (kgCO$_2$)} & \textbf{Zsoc (pts)} & \textbf{CPU (s)}\\
+    \midrule
+    MILP exact & 1 609 787 & 2 500 314 & $-575{,}20$ & 338\\
+    \rowcolor{secondary!10}
+    Fix-and-Optimize & 1 578 108 & 2 496 193 & $-575{,}10$ & 514\\
+    \rowcolor{accent!10}
+    NSGA-II (équilibré) & \textbf{1 537 240} & \textbf{2 493 317} & $-548{,}95$ & \textbf{7 983}\\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  {\tiny\color{muted} \textbf{Note :} la barre Zenv normalisée dépasse [0,1] — invalidation de la comparaison directe des scores normalisés.}
+\end{frame}
+
+% ════════════════════════════════════════════════════════════
+\section{Validation par Scénarios-Oracles}
+% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Campagne de robustesse — Principe et synthèse}
+  \begin{columns}[T]
+    \begin{column}{0.40\textwidth}
+      \begin{block}{Principe scénario-oracle}
+        \small
+        Modifier volontairement une donnée pour prédire qualitativement le comportement attendu du modèle, puis vérifier.\\[4pt]
+        \textbf{18 scénarios} couvrant :
+        \begin{itemize}
+          \item Demande, délais, capacités
+          \item Incompatibilités, coûts
+          \item Distances de transport
+          \item Normalisation, objectif social
+          \item Invariance économique
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.57\textwidth}
+      \small
+      \begin{tabular}{@{}p{2.8cm}p{3.0cm}c@{}}
+        \toprule
+        \textbf{ID} & \textbf{Scénario} & \textbf{Verdict}\\
+        \midrule
+        S01–S06, S11 & Demande nulle, CH1 impossible, capacité nulle, délai bloqué
+          & \textcolor{success}{\textbf{PASS}}\\
+        \addlinespace[3pt]
+        S07, S08, S09 & Facility coûteuse, fournisseur imbattable, transport prohibitif
+          & \textcolor{success}{\textbf{PASS}}\\
+        \addlinespace[3pt]
+        S10, S14 & C11 monotone, précédences
+          & \textcolor{success}{\textbf{PASS}}\\
+        \addlinespace[3pt]
+        \rowcolor{danger!10}
+        S12 & Objectif social seul → 1 202 m² en manque
+          & \textcolor{danger}{\textbf{FAIL conceptuel}}\\
+        \addlinespace[3pt]
+        \rowcolor{danger!10}
+        S13 & Audit normalisation ($Z_{\text{env,norm}}=1{,}672$)
+          & \textcolor{danger}{\textbf{FAIL norm.}}\\
+        \addlinespace[3pt]
+        \rowcolor{warning!10}
+        S15B & Invariance éco. : Zéco change si émissions varient
+          & \textcolor{warning}{\textbf{FAIL inv.}}\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Résultats valides et limites structurantes}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\textcolor{success}{\textbf{\checkmark}} Comportements validés}
+        \small
+        \begin{itemize}
+          \item Modèle ne crée pas de \textbf{production fantôme}
+          \item Respect des \textbf{délais fournisseurs} et \textbf{capacités}
+          \item Activation correcte des \textbf{variables de manque}
+          \item \textbf{Arbitrages logistiques} cohérents :
+            \begin{itemize}
+              \item Facility coûteuse → abandonnée (S07)
+              \item Fournisseur imbattable → sélectionné (S08)
+              \item Transport prohibitif → liaison évitée (S09)
+            \end{itemize}
+          \item C11 monotone : \textbf{0 violation} dans tous les scénarios
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{\textcolor{danger}{\textbf{$\times$}} Trois limites prioritaires}
+        \small
+        \begin{enumerate}
+          \item \textbf{Normalisation Min-Max invalide}\\
+                Borne Max Zenv sous-estimée\\
+                → Correction : 3 MILP mono-objectifs
+          \item \textbf{Zsoc favorise la non-production}\\
+                Scénario S12 : 1 202 m² manque préféré\\
+                → Reformuler en conditionnant à la production
+          \item \textbf{Invariance économique échoue}\\
+                Modifier emissions → Zéco change (S15B)\\
+                → Auditer logs solveur + reconstruction modèle
+        \end{enumerate}
+      \end{alertblock}
+      \vspace{4pt}
+      {\footnotesize\color{muted}\textit{"Un modèle suffisamment testé pour révéler ses propres failles est plus utile qu'un modèle non validé."}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ════════════════════════════════════════════════════════════
+\section{Discussion et Perspectives}
+% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Discussion critique — Apports et limites}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Apports du modèle}
+        \small
+        \begin{itemize}
+          \item \textbf{Passage du scoring qualitatif à l'optimisation quantitative}
+          \item Représentation fidèle des contraintes opérationnelles (délais, capacités, incompatibilités)
+          \item \textbf{Planification journalière} sur un horizon de 300 jours
+          \item Comparaison de 3 méthodes de résolution sur les mêmes indicateurs
+          \item \textbf{Campagne de 18 scénarios-oracles} : validation méthodologique rigoureuse
+          \item Codebase modulaire (JSON séparé, classe unique)
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Limites actuelles}
+        \small
+        \begin{itemize}
+          \item Bornes Min-Max \textbf{analytiques sous-estimées} pour Zenv
+          \item Zsoc pathologique sans contrainte de production minimale
+          \item Précédences entre services \textbf{non actives} comme contraintes temporelles
+          \item NSGA-II travaille dans l'espace des \textbf{pondérations}, pas des décisions
+          \item Pas de contrainte de \textbf{stock maximum} (sur-approvisionnement)
+          \item CPU NSGA-II élevé (7 983 s) — scalabilité limitée
+        \end{itemize}
+      \end{alertblock}
+      \vspace{4pt}
+      \begin{exampleblock}{\small Perspective ordonnancement}
+        \footnotesize
+        Passage vers un modèle hybride optimisation-simulation si le projet évolue vers le pilotage atelier.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Perspectives d'amélioration — 5 axes prioritaires}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.88, transform shape,
+    axe/.style={draw=#1!60, fill=#1!10, rounded corners=5pt,
+                minimum width=3.6cm, minimum height=1.0cm,
+                align=center, font=\small},
+    num/.style={circle, fill=#1, text=white, font=\small\bfseries,
+                minimum size=0.55cm, inner sep=0}
+  ]
+    \node[axe=danger]      (a1) at (-4.6, 1.5)
+          {\textbf{Correction normalisation}\\{\tiny 3 MILP mono-objectifs → bornes fiables}};
+    \node[axe=warning]     (a2) at (0,    1.5)
+          {\textbf{Reformulation Zsoc}\\{\tiny conditionner à la production effective}};
+    \node[axe=muted]       (a3) at (4.6,  1.5)
+          {\textbf{Traitement du manque}\\{\tiny imposer manque=0 ou 4\textsuperscript{e} objectif}};
+    \node[axe=fournisseur] (a4) at (-2.3, 0.0)
+          {\textbf{Audit invariance}\\{\tiny logs CBC + reconstruction modèle}};
+    \node[axe=secondary]   (a5) at (2.3,  0.0)
+          {\textbf{NSGA-II complet}\\{\tiny encodage binaire + $\varepsilon$-contrainte}};
+
+    \node[num=danger]      at ([yshift=0.62cm]a1.north) {1};
+    \node[num=warning]     at ([yshift=0.62cm]a2.north) {2};
+    \node[num=muted]       at ([yshift=0.62cm]a3.north) {3};
+    \node[num=fournisseur] at ([yshift=0.62cm]a4.north) {4};
+    \node[num=secondary]   at ([yshift=0.62cm]a5.north) {5};
+
+    % Cadres prioritaires
+    \draw[thick, danger!60, dashed, rounded corners=6pt]
+          (-5.9, 0.9) rectangle (-3.3, 2.3);
+    \node[font=\tiny\color{danger}, above] at (-4.6, 2.3) {\textbf{PRIORITAIRE}};
+    \draw[thick, warning!60, dashed, rounded corners=6pt]
+          (-1.3, 0.9) rectangle (1.3, 2.3);
+    \node[font=\tiny\color{warning}, above] at (0, 2.3) {\textbf{PRIORITAIRE}};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{4pt}
+  {\small \textbf{Si ces corrections sont apportées :} le configurateur pourra servir d'outil multi-critère robuste pour la décision industrielle dans le contexte de la rénovation énergétique à grande échelle.}
+\end{frame}
+
+% ════════════════════════════════════════════════════════════
+\section{Conclusion}
+% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Conclusion générale}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Ce que nous avons construit}
+        \small
+        \begin{itemize}
+          \item Modèle MILP complet pour 4 chantiers, 8 facilities, 8 fournisseurs, 300 jours
+          \item Trois objectifs (éco, env, social) avec scalarisation Min-Max
+          \item 11 contraintes couvrant demande, capacité, délais, monotonie
+          \item Fix-and-Optimize : amélioration de $-2\%$ en coût (514 s)
+          \item NSGA-II : front Pareto de 12 solutions (7 983 s)
+          \item Validation par 18 scénarios-oracles rigoureux
+        \end{itemize}
+      \end{block}
+      \vspace{6pt}
+      \begin{exampleblock}{Message clé}
+        \small
+        Le modèle est une \textbf{base opérationnelle solide}. Ses limites sont identifiées précisément.
+        Les corrections prioritaires sont connues et faisables.
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{center}
+      \begin{tikzpicture}[scale=0.88]
+        % Tableau KPI final
+        \node[fill=primary!10, draw=primary, rounded corners=5pt,
+              minimum width=5.2cm, minimum height=4.8cm] at (0, 0) {};
+        \node[font=\small\bfseries\color{primary}] at (0, 2.1) {Résultats clés};
+        
+        \node[right, font=\small] at (-2.4, 1.4) 
+              {\textbf{MILP exact} : 1 609 787 € · 338 s};
+        \node[right, font=\small\color{secondary}] at (-2.4, 0.8) 
+              {\textbf{Fix-and-Opt.} : 1 578 108 € · 514 s};
+        \node[right, font=\small\color{accent}] at (-2.4, 0.2) 
+              {\textbf{NSGA-II} : 1 537 240 € · 7 983 s};
+        \draw[primary!30] (-2.4, -0.15) -- (2.4, -0.15);
+        \node[right, font=\small] at (-2.4, -0.5) 
+              {Demande satisfaite : \textbf{1 202 m² / 0 manque}};
+        \node[right, font=\small\color{success}] at (-2.4, -1.0) 
+              {Contraintes C1–C11 : \textbf{toutes respectées}};
+        \node[right, font=\small\color{danger}] at (-2.4, -1.5) 
+              {3 limites identifiées et documentées};
+        \node[right, font=\small\color{muted}] at (-2.4, -2.0) 
+              {18 scénarios-oracles · 9 relancés};
+      \end{tikzpicture}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ────────────────────────────────────────────────────────────
+%  DIAPOSITIVE DE FIN
+% ────────────────────────────────────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[primary] (current page.south west) rectangle (current page.north east);
+    \fill[secondary!40, opacity=0.25] 
+      ([xshift=0.55\paperwidth]current page.south west) rectangle (current page.north east);
+    \fill[accent] (current page.south west) rectangle 
+      ([yshift=4pt]current page.south east);
+    \node[opacity=0.07, font=\fontsize{100}{100}\selectfont, text=white] 
+      at ([xshift=5cm, yshift=0.5cm]current page.center) {\textbf{*}};
+  \end{tikzpicture}
+  \vspace{1.8cm}
+  \begin{center}
+    {\large\bfseries\color{white} Merci de votre attention}\\[12pt]
+    \textcolor{accent}{\rule{6cm}{1.5pt}}\\[14pt]
+    {\small\color{white!80}
+      \begin{tabular}{rl}
+        \textbf{Auteurs :} & Wagner Thomas · Rodriguez Leonel\\[4pt]
+        \textbf{Formation :} & Mines Nancy — Département GIMA-ID\\[4pt]
+        \textbf{Encadrement :} & CRAN — Université de Lorraine / CNRS\\[4pt]
+        \textbf{Référence :} & ByWall — Projet industriel rénovation énergétique\\
+      \end{tabular}
+    }\\[16pt]
+    {\normalsize\bfseries\color{accent} Questions ?}
+  \end{center}
+\end{frame}
+}
+
+% ════════════════════════════════════════════════════════════
+%  ANNEXES
+% ════════════════════════════════════════════════════════════
+\appendix
+\begin{frame}{Annexe A — Pseudocode Fix-and-Optimize}
+  \begin{algorithm}[H]
+    \caption{Fix-and-Optimize (FaO)}
+    \footnotesize
+    \begin{algorithmic}[1]
+      \State \textbf{Entrées :} solution MILP initiale $(y^0, q^0)$, $n\_iter$, $b$, $t_{lim}$
+      \State $y_{\text{best}} \leftarrow y^0$ ; $\text{score}_{\text{best}} \leftarrow \text{scoreNormalisé}(y^0)$
+      \For{$i = 1, \ldots, n\_iter$}
+        \State $\mathcal{B}_{\text{libre}} \leftarrow$ sélectionner $b$ facilities aléatoirement
+        \State $\mathcal{B}_{\text{fixe}} \leftarrow \mathcal{F} \setminus \mathcal{B}_{\text{libre}}$
+        \State Construire sous-problème $\text{Sub}_i$ avec $y_f = y_{\text{best},f}$ pour $f \in \mathcal{B}_{\text{fixe}}$
+        \State $(y^*, q^*) \leftarrow$ \texttt{CBC.solve}$(\text{Sub}_i, t_{\max}=t_{lim})$
+        \If{$\text{scoreNormalisé}(y^*, q^*) < \text{score}_{\text{best}} - \epsilon$}
+          \State $y_{\text{best}} \leftarrow y^*$ ; $q_{\text{best}} \leftarrow q^*$ ; $\text{score}_{\text{best}} \leftarrow \text{scoreNormalisé}(y^*, q^*)$
+        \EndIf
+      \EndFor
+      \State \Return $(y_{\text{best}}, q_{\text{best}})$
+    \end{algorithmic}
+  \end{algorithm}
+  \vspace{4pt}
+  {\small\textbf{Paramètres utilisés :} $n\_iter=12$, $b=1$ (bloc d'1 facility), $t_{lim}=60$ s par sous-problème, graine $=42$.}
+\end{frame}
+
+\begin{frame}{Annexe B — Données facilities et fournisseurs}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \small
+      \begin{tabular}{lccccc}
+        \toprule
+        \textbf{Fac.} & \textbf{Type} & \textbf{C\textsubscript{inst}} & \textbf{D\textsubscript{délai}} & \textbf{N\textsubscript{op}} & \textbf{Nuisance}\\
+        \midrule
+        f1 & Sous-trait. & 5 000 € & 3j & 10 & 2\\
+        f2 & Sous-trait. & 5 000 € & 3j & 10 & 3\\
+        f3 & Entrepôt & 50 000 € & 30j & 20 & 4\\
+        f4 & Entrepôt & 50 000 € & 30j & 20 & 5\\
+        \rowcolor{secondary!10}
+        f5 & Sur-site CH1 & 20 000 € & 14j & 6 & 7\\
+        \rowcolor{secondary!10}
+        f6 & Sur-site CH2 & 20 000 € & 14j & 6 & 7\\
+        \rowcolor{secondary!10}
+        f7 & Sur-site CH3 & 20 000 € & 14j & 6 & 7\\
+        \rowcolor{secondary!10}
+        f8 & Sur-site CH4 & 20 000 € & 14j & 6 & 7\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \small
+      \begin{tabular}{lcc}
+        \toprule
+        \textbf{Fourn.} & \textbf{Matière(s)} & \textbf{Cap./jour}\\
+        \midrule
+        k1 & parement & 200 m²\\
+        k2 & profils, finition & 150 m²\\
+        k3 & profils, finition & 100 m²\\
+        k4 & isolant & 180 m²\\
+        k5 & isolant & 150 m²\\
+        k6 & isolant & 250 m²\\
+        k7 & quincaillerie & 250 m²\\
+        k8 & interfaces, maintien & 300 m²\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Annexe C — Scénarios de robustesse complets}
+  \small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{ID} & \textbf{Description} & \textbf{Oracle attendu} & \textbf{Verdict}\\
+    \midrule
+    S00 & Référence & Demande satisfaite, f5–f8 & PASS (alerte norm.)\\
+    S01 & Demande nulle & 0 production, 0 écart & PASS\\
+    S02 & CH1 imposé à f5 & f5 produit 246 m² & PASS\\
+    S03 & CH1 impossible & Manque 246 m² & PASS\\
+    S04 & Délai k8 impossible & Manque 246 m² & PASS\\
+    S05 & Capacité k8 nulle & Manque 246 m² & PASS\\
+    S06 & Capacité travail nulle & Manque 246 m² & PASS\\
+    S07 & f5 très coûteuse & f5 évitée, f1 utilisée & PASS\\
+    S08 & k4 imbattable & Isolant par k4 seul & PASS\\
+    S09 & Transport f5-CH1 prohibitif & Liaison évitée & PASS\\
+    S10 & Deux vagues sur f2 & f2 seule, C11 respectée & PASS (alerte)\\
+    S11 & Deadline avant ouverture & Manque 246 m² & PASS\\
+    \rowcolor{danger!10}
+    S12 & Objectif social seul & [attendu : production] manque 1202 m² & FAIL conceptuel\\
+    \rowcolor{danger!10}
+    S13 & Audit normalisation & $Z_{\text{env,norm}}=1{,}672$ & FAIL normalisation\\
+    S14 & Précédences modifiées & Identique S00 & PASS (limite démontrée)\\
+    \rowcolor{warning!10}
+    S15B & Émissions ×10, éco seul & [attendu : Zéco stable] Zéco change & FAIL invariance\\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}[fragile]{Annexe D — Extraits de code représentatifs}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Construction objectif pondéré}
+      \lstset{style=python}
+      \begin{lstlisting}
+# Calcul bornes Min-Max (analytique)
+self.model += (
+    self.alpha * (Z["eco"] - b_eco["min"]) / deco
+  + self.beta  * (Z["env"] - b_env["min"]) / denv
+  - self.gamma * (Z["soc"] - b_soc["min"]) / dsoc
+)
+      \end{lstlisting}
+      \vspace{4pt}
+      \textbf{Contrainte C11 — Monotonie}
+      \begin{lstlisting}
+for f in F:
+    for idx in range(len(T) - 1):
+        ti, ti1 = T[idx], T[idx + 1]
+        if ti > D_delai[f] and ti1 > D_delai[f]:
+            prob += y_t[f,ti] >= y_t[f,ti1]
+      \end{lstlisting}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Lancement du scénario-oracle (extrait)}
+      \begin{lstlisting}
+from Model_v4_1_metaheuristics \
+    import TribuneMILP_V4
+
+m = TribuneMILP_V4(
+    "Data_S02_CH1_Uniquement_f5.json")
+m.construire(objectif="weighted",
+             calculer_bornes=True)
+m.resoudre(verbose=False,
+           time_limit=300)
+verif = m.verifier_contraintes()
+m.exporter_excel_resultats(
+    "resultats_S02.xlsx")
+      \end{lstlisting}
+      \vspace{4pt}
+      \begin{exampleblock}{\small Principe de séparation code/données}
+        \footnotesize
+        Chaque scénario modifie uniquement le fichier JSON. Le code du modèle reste inchangé. Facilite la reproductibilité et l'audit des scénarios.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}
